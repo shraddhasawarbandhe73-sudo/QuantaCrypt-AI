@@ -295,7 +295,17 @@ function App() {
       <aside className="sidebar">
 
         <div className="brand">
-          <div className="brand-logo">Q</div>
+          <div className="brand-logo">
+  <img
+    src="/logo.png"
+    alt="QuantaCrypt AI Logo"
+    style={{
+      width: '48px',
+      height: '48px',
+      objectFit: 'contain'
+    }}
+  />
+</div>
 
           <div>
             <h2>QuantaCrypt <span>AI</span></h2>
