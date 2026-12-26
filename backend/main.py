@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timezone
 import os
@@ -13,7 +13,15 @@ from backend.business_fraud_protection import (
     analyze_business_fraud
 )
 
-app = FastAPI(title="QuantaCrypt AI", version="1.0.0")
+from backend.voice_security_assistant import (
+    IncidentRequest,
+    ApprovalRequest,
+    create_incident_brief,
+    approve_incident_action,
+    get_incident
+)
+
+app = FastAPI(title="QuantaCrypt AI", version="1.1.0")
 
 frontend_origin = os.getenv(
     "FRONTEND_ORIGIN",
@@ -74,3 +82,29 @@ def software_supply_chain_analysis():
 @app.post("/security/business-fraud/analyze")
 def business_fraud_analysis(data: FraudAnalysisRequest):
     return analyze_business_fraud(data)
+
+
+@app.post("/security/voice-assistant/incidents")
+def create_voice_incident(data: IncidentRequest):
+    return create_incident_brief(data)
+
+
+@app.post("/security/voice-assistant/approve")
+def approve_voice_incident(data: ApprovalRequest):
+    return approve_incident_action(data)
+
+
+@app.get("/security/voice-assistant/incidents/{incident_id}")
+def read_voice_incident(incident_id: str):
+    incident = get_incident(incident_id)
+
+    if not incident:
+        return {
+            "success": False,
+            "message": "Incident not found."
+        }
+
+    return {
+        "success": True,
+        "incident": incident
+    }

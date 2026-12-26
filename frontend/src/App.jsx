@@ -10,11 +10,26 @@ const navigation = [
   'Attack Path Analysis',
   'AI Agent Security',
   'Supply Chain Security',
-  'Fraud Protection'
+  'Fraud Protection',
+  'Voice Security Assistant'
 ]
 
 function App() {
   const [activeTab, setActiveTab] = useState('Overview')
+
+  const [voiceIncidentForm, setVoiceIncidentForm] = useState({
+    title: '',
+    source: 'GitHub',
+    description: '',
+    affected_asset: '',
+    severity: 'High'
+  })
+  const [voiceIncident, setVoiceIncident] = useState(null)
+  const [voiceIncidentError, setVoiceIncidentError] = useState('')
+  const [voiceIncidentLoading, setVoiceIncidentLoading] = useState(false)
+  const [voiceApprovalLoading, setVoiceApprovalLoading] = useState(false)
+  const [voiceApprovalStatus, setVoiceApprovalStatus] = useState(null)
+  const [voiceApprovedBy, setVoiceApprovedBy] = useState('Security Administrator')
 
   const [scanResult, setScanResult] = useState(null)
   const [scanning, setScanning] = useState(false)
@@ -213,6 +228,94 @@ function App() {
       setFraudError(err.message || 'Unable to complete fraud analysis.')
     } finally {
       setFraudScanning(false)
+    }
+  }
+
+  async function createVoiceIncident(event) {
+    event.preventDefault()
+    setVoiceIncidentLoading(true)
+    setVoiceIncidentError('')
+    setVoiceIncident(null)
+    setVoiceApprovalStatus(null)
+
+    try {
+      const response = await fetch(
+        `${API_URL}/security/voice-assistant/incidents`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(voiceIncidentForm)
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Incident creation failed.')
+      }
+
+      setVoiceIncident({ ...data.incident, voice_briefing: data.voice_briefing, note: data.note })
+    } catch (err) {
+      setVoiceIncidentError(err.message)
+    } finally {
+      setVoiceIncidentLoading(false)
+    }
+  }
+
+  async function approveVoiceIncident() {
+    if (!voiceIncident?.incident_id) return
+
+    setVoiceApprovalLoading(true)
+    setVoiceIncidentError('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/security/voice-assistant/approve`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            incident_id: voiceIncident.incident_id,
+            action: 'Notify security team',
+            approved_by: voiceApprovedBy
+          })
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Approval request failed.')
+      }
+
+      setVoiceApprovalStatus(data)
+    } catch (err) {
+      setVoiceIncidentError(err.message)
+    } finally {
+      setVoiceApprovalLoading(false)
+    }
+  }
+
+  function speakVoiceBriefing() {
+    const briefing = voiceIncident?.voice_briefing
+
+    if (!briefing || !('speechSynthesis' in window)) {
+      setVoiceIncidentError('Browser voice playback is not supported.')
+      return
+    }
+
+    window.speechSynthesis.cancel()
+
+    const utterance = new SpeechSynthesisUtterance(briefing)
+    utterance.lang = 'en-US'
+    utterance.rate = 0.95
+
+    window.speechSynthesis.speak(utterance)
+  }
+
+  function stopVoiceBriefing() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
     }
   }
 
@@ -690,7 +793,7 @@ function App() {
                   {scanResult.findings?.map((finding, index) => (
 
                     <div key={index}>
-                      {finding.rule} � {finding.file} � Line {finding.line}
+                      {finding.rule} ï¿½ {finding.file} ï¿½ Line {finding.line}
                     </div>
 
                   ))}
@@ -741,13 +844,13 @@ function App() {
                   <p>Scanned Directories:</p>
 
                   {credentialResult.scanned_directories?.map(directory => (
-                    <p key={directory}>� {directory}</p>
+                    <p key={directory}>ï¿½ {directory}</p>
                   ))}
 
                   {credentialResult.findings?.map((finding, index) => (
 
                     <div key={index}>
-                      {finding.rule} � {finding.file} � Line {finding.line}
+                      {finding.rule} ï¿½ {finding.file} ï¿½ Line {finding.line}
                     </div>
 
                   ))}
@@ -880,7 +983,7 @@ function App() {
                   {Array.isArray(attackPathResult.recommendations) ? (
 
                     attackPathResult.recommendations.map((item, index) => (
-                      <p key={index}>� {item}</p>
+                      <p key={index}>ï¿½ {item}</p>
                     ))
 
                   ) : (
@@ -1024,7 +1127,7 @@ function App() {
                   <h3>Security Recommendations</h3>
 
                   {aiAgentResult.recommendations?.map((item, index) => (
-                    <p key={index}>� {item}</p>
+                    <p key={index}>ï¿½ {item}</p>
                   ))}
 
                   <p className="module-note">
@@ -1259,7 +1362,7 @@ function App() {
                   <h3>Security Recommendations</h3>
 
                   {supplyChainResult.recommendations?.map((item, index) => (
-                    <p key={index}>� {item}</p>
+                    <p key={index}>ï¿½ {item}</p>
                   ))}
 
                   {/* SCAN ERRORS */}
@@ -1526,13 +1629,237 @@ function App() {
             </section>
           )}
 
+          {activeTab === 'Voice Security Assistant' && (
+            <section className="panel" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '22px' }}>
+                <h2>CYBERSHIELD AI - Voice Security Assistant</h2>
+                <p>
+                  Create security incident briefings, review risks and record
+                  authorized response approvals.
+                </p>
+                <span className="environment-badge">
+                  INCIDENT RESPONSE
+                </span>
+              </div>
+
+              <form onSubmit={createVoiceIncident}>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '16px'
+                }}>
+                  <label>
+                    Incident Title
+                    <input
+                      required
+                      value={voiceIncidentForm.title}
+                      onChange={e => setVoiceIncidentForm({
+                        ...voiceIncidentForm,
+                        title: e.target.value
+                      })}
+                      placeholder="Suspicious GitHub Login"
+                    />
+                  </label>
+
+                  <label>
+                    Incident Source
+                    <select
+                      value={voiceIncidentForm.source}
+                      onChange={e => setVoiceIncidentForm({
+                        ...voiceIncidentForm,
+                        source: e.target.value
+                      })}
+                    >
+                      <option>GitHub</option>
+                      <option>Cloudflare</option>
+                      <option>Microsoft Defender</option>
+                      <option>Employee Report</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Affected Asset
+                    <input
+                      required
+                      value={voiceIncidentForm.affected_asset}
+                      onChange={e => setVoiceIncidentForm({
+                        ...voiceIncidentForm,
+                        affected_asset: e.target.value
+                      })}
+                      placeholder="Employee GitHub Account"
+                    />
+                  </label>
+
+                  <label>
+                    Severity
+                    <select
+                      value={voiceIncidentForm.severity}
+                      onChange={e => setVoiceIncidentForm({
+                        ...voiceIncidentForm,
+                        severity: e.target.value
+                      })}
+                    >
+                      <option>Low</option>
+                      <option>Medium</option>
+                      <option>High</option>
+                      <option>Critical</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label style={{ display: 'block', marginTop: '18px' }}>
+                  Incident Description
+                  <textarea
+                    required
+                    rows="4"
+                    value={voiceIncidentForm.description}
+                    onChange={e => setVoiceIncidentForm({
+                      ...voiceIncidentForm,
+                      description: e.target.value
+                    })}
+                    placeholder="Describe the suspicious activity..."
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={voiceIncidentLoading}
+                  style={{ marginTop: '18px' }}
+                >
+                  {voiceIncidentLoading
+                    ? 'Generating Briefing...'
+                    : 'Generate Security Briefing'}
+                </button>
+              </form>
+
+              {voiceIncidentError && (
+                <p style={{ color: '#ff7777', marginTop: '16px' }}>
+                  {voiceIncidentError}
+                </p>
+              )}
+
+              {voiceIncident && (
+                <div style={{
+                  marginTop: '28px',
+                  padding: '22px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(120, 140, 255, 0.35)'
+                }}>
+                  <h3>Security Incident Briefing</h3>
+
+                  <p>
+                    <strong>Incident ID:</strong> {voiceIncident.incident_id}
+                  </p>
+                  <p>
+                    <strong>Title:</strong> {voiceIncident.title}
+                  </p>
+                  <p>
+                    <strong>Severity:</strong> {voiceIncident.severity}
+                  </p>
+                  <p>
+                    <strong>Risk Assessment:</strong>{' '}
+                    {voiceIncident.risk_assessment}
+                  </p>
+                  <p>
+                    <strong>Potential Impact:</strong>{' '}
+                    {voiceIncident.potential_impact}
+                  </p>
+
+                  <h4>Recommended Actions</h4>
+                  <ul>
+                    {(voiceIncident.recommended_actions || []).map(
+                      (action, index) => (
+                        <li key={index} style={{ marginBottom: '8px' }}>
+                          {typeof action === 'string'
+                            ? action
+                            : JSON.stringify(action)}
+                        </li>
+                      )
+                    )}
+                  </ul>
+
+                  <div style={{
+                    display: 'flex',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                    marginTop: '20px'
+                  }}>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={speakVoiceBriefing}
+                    >
+                      Speak Briefing
+                    </button>
+
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={stopVoiceBriefing}
+                    >
+                      Stop Voice
+                    </button>
+                  </div>
+
+                  <div style={{
+                    marginTop: '24px',
+                    padding: '16px',
+                    borderRadius: '10px',
+                    background: 'rgba(255,255,255,0.04)'
+                  }}>
+                    <h4>Authorized Response Approval</h4>
+                    <p>
+                      Status: {voiceApprovalStatus?.status || voiceIncident.status}
+                    </p>
+
+                    <label style={{ display: 'block', marginBottom: '14px' }}>
+                      Approved By
+                      <input
+                        value={voiceApprovedBy}
+                        onChange={e => setVoiceApprovedBy(e.target.value)}
+                        required
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={approveVoiceIncident}
+                      disabled={voiceApprovalLoading || !!voiceApprovalStatus}
+                    >
+                      {voiceApprovalLoading
+                        ? 'Recording Approval...'
+                        : voiceApprovalStatus
+                          ? 'Approval Recorded'
+                          : 'Approve: Notify Security Team'}
+                    </button>
+
+                    {voiceApprovalStatus && (
+                      <p style={{ marginTop: '14px' }}>
+                        {voiceApprovalStatus.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="module-note" style={{ marginTop: '20px' }}>
+                    {voiceIncident.note ||
+                      'Rule-based incident briefing. Approval is recorded only; no automatic security action or phone call is performed.'}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
           {activeTab !== 'Overview' &&
             activeTab !== 'Security Scanner' &&
             activeTab !== 'Data Protection' &&
             activeTab !== 'Attack Path Analysis' &&
             activeTab !== 'AI Agent Security' &&
             activeTab !== 'Supply Chain Security' &&
-          activeTab !== 'Fraud Protection' && (
+          activeTab !== 'Fraud Protection' &&
+            activeTab !== 'Voice Security Assistant' && (
 
               <section className="panel coming-soon">
 
@@ -1549,7 +1876,7 @@ function App() {
             )}
 
           <footer className="page-footer">
-            � 2026 QuantaCrypt AI � Enterprise Security Platform
+            ï¿½ 2026 QuantaCrypt AI ï¿½ Enterprise Security Platform
           </footer>
 
         </div>
