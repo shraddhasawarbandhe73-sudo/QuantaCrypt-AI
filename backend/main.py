@@ -23,14 +23,19 @@ from backend.voice_security_assistant import (
 
 app = FastAPI(title="QuantaCrypt AI", version="1.1.0")
 
-frontend_origin = os.getenv(
-    "FRONTEND_ORIGIN",
-    "http://localhost:5173"
-)
+frontend_origins = [
+    "http://localhost:5173",
+    "https://quantacrypt-ai.pages.dev",
+    "https://quanta-crypt-ai.vercel.app",
+]
+
+configured_origin = os.getenv("FRONTEND_ORIGIN")
+if configured_origin and configured_origin not in frontend_origins:
+    frontend_origins.append(configured_origin)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[frontend_origin],
+    allow_origins=frontend_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
