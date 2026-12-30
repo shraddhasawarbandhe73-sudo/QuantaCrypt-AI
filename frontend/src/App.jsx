@@ -1886,7 +1886,7 @@ function App() {
             )}
 
           <footer className="page-footer">
-            ï¿½ 2026 QuantaCrypt AI ï¿½ Enterprise Security Platform
+            Copyright &copy; 2026 QuantaCrypt AI | Enterprise Security Platform
           </footer>
 
         </div>
