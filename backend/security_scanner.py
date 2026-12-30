@@ -30,7 +30,7 @@ def scan_repository():
 
         command = [
             gitleaks_path,
-            "git",
+            "dir",
             str(PROJECT_ROOT),
             "--no-banner",
             "--redact",
