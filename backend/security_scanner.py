@@ -1,8 +1,8 @@
 ﻿import json
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -11,13 +11,25 @@ def scan_repository():
     report_file = None
 
     try:
-        with tempfile.NamedTemporaryFile(
-            suffix=".json", delete=False
-        ) as temp:
+        render_gitleaks = PROJECT_ROOT / ".render" / "bin" / "gitleaks"
+
+        gitleaks_path = (
+            str(render_gitleaks)
+            if render_gitleaks.exists()
+            else shutil.which("gitleaks")
+        )
+
+        if not gitleaks_path:
+            return {
+                "status": "error",
+                "message": "Gitleaks scanner is not installed or could not be found."
+            }
+
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as temp:
             report_file = Path(temp.name)
 
         command = [
-            "gitleaks",
+            gitleaks_path,
             "git",
             str(PROJECT_ROOT),
             "--no-banner",
