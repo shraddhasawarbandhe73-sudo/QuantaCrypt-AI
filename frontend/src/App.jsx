@@ -425,13 +425,13 @@ function App() {
               className={`nav-item ${activeTab === item ? 'active' : ''}`}
               onClick={() => setActiveTab(item)}
             >
-              <span>?</span> {item}
+              <span className="nav-icon">{item === "Overview" ? "◈" : item === "Security Scanner" ? "⌕" : item === "Data Protection" ? "⬡" : item === "Attack Path Analysis" ? "⌁" : item === "AI Agent Security" ? "✧" : item === "Supply Chain Security" ? "⛓" : item === "Fraud Protection" ? "◉" : "◌"}</span> {item}
             </button>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
-          <p>? System Operational</p>
+          <p>● System Operational</p>
 
           <div className="profile">
             <div className="profile-avatar">S</div>
@@ -449,7 +449,7 @@ function App() {
 
         <header className="topbar">
           <span>QuantaCrypt AI / {activeTab}</span>
-          <span className="environment-badge">? LIVE ENVIRONMENT</span>
+          <span className="environment-badge">● LIVE ENVIRONMENT</span>
         </header>
 
         <div className="page-content">
@@ -487,6 +487,50 @@ function App() {
 
           {activeTab === 'Overview' && (
             <div className="dashboard-overview">
+              <section className="overview-hero">
+                <div className="overview-hero-content">
+                  <span className="hero-eyebrow">QUANTACRYPT AI / SECURITY COMMAND CENTER</span>
+                  <h1>Unified Security Intelligence</h1>
+                  <p>
+                    Monitor your security modules, review risk assessments,
+                    and manage your organization's security posture.
+                  </p>
+                  <div className="hero-actions">
+                    <button
+                      className="primary-button"
+                      onClick={runAllScans}
+                      disabled={
+                        scanning ||
+                        credentialScanning ||
+                        attackPathScanning ||
+                        aiAgentScanning ||
+                        supplyChainScanning
+                      }
+                    >
+                      {scanning || credentialScanning || attackPathScanning ||
+                       aiAgentScanning || supplyChainScanning
+                        ? 'Scanning...'
+                        : 'Run All Security Scans'}
+                    </button>
+                    <button
+                      className="secondary-button"
+                      onClick={() => setActiveTab('Security Scanner')}
+                    >
+                      Open Security Scanner
+                    </button>
+                  </div>
+                </div>
+
+                <div className="hero-risk-display">
+                  <span>OVERALL RISK SCORE</span>
+                  <div className="hero-risk-number">
+                    {overallRiskScore === null ? '--' : overallRiskScore}
+                    <small>/100</small>
+                  </div>
+                  <span className="hero-risk-status">{overallRiskLevel}</span>
+                  <p>Based on available analysis results</p>
+                </div>
+              </section>
 
               <section className="metrics-grid">
                 {[
@@ -803,7 +847,7 @@ function App() {
                   {scanResult.findings?.map((finding, index) => (
 
                     <div key={index}>
-                      {finding.rule} ï¿½ {finding.file} ï¿½ Line {finding.line}
+                      {finding.rule} Ã¯Â¿Â½ {finding.file} Ã¯Â¿Â½ Line {finding.line}
                     </div>
 
                   ))}
@@ -854,13 +898,13 @@ function App() {
                   <p>Scanned Directories:</p>
 
                   {credentialResult.scanned_directories?.map(directory => (
-                    <p key={directory}>ï¿½ {directory}</p>
+                    <p key={directory}>Ã¯Â¿Â½ {directory}</p>
                   ))}
 
                   {credentialResult.findings?.map((finding, index) => (
 
                     <div key={index}>
-                      {finding.rule} ï¿½ {finding.file} ï¿½ Line {finding.line}
+                      {finding.rule} Ã¯Â¿Â½ {finding.file} Ã¯Â¿Â½ Line {finding.line}
                     </div>
 
                   ))}
@@ -993,7 +1037,7 @@ function App() {
                   {Array.isArray(attackPathResult.recommendations) ? (
 
                     attackPathResult.recommendations.map((item, index) => (
-                      <p key={index}>ï¿½ {item}</p>
+                      <p key={index}>Ã¯Â¿Â½ {item}</p>
                     ))
 
                   ) : (
@@ -1137,7 +1181,7 @@ function App() {
                   <h3>Security Recommendations</h3>
 
                   {aiAgentResult.recommendations?.map((item, index) => (
-                    <p key={index}>ï¿½ {item}</p>
+                    <p key={index}>Ã¯Â¿Â½ {item}</p>
                   ))}
 
                   <p className="module-note">
@@ -1372,7 +1416,7 @@ function App() {
                   <h3>Security Recommendations</h3>
 
                   {supplyChainResult.recommendations?.map((item, index) => (
-                    <p key={index}>ï¿½ {item}</p>
+                    <p key={index}>Ã¯Â¿Â½ {item}</p>
                   ))}
 
                   {/* SCAN ERRORS */}
