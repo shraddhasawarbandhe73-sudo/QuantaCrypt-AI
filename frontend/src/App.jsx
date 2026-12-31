@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
@@ -1929,6 +1930,7 @@ function App() {
 
             )}
 
+          <Analytics />
           <footer className="page-footer">
             Copyright &copy; 2026 QuantaCrypt AI | Enterprise Security Platform
           </footer>
